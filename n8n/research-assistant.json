@@ -1,0 +1,164 @@
+{
+  "name": "Prepare a bilingual citation shortlist from the CTD China research archive",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Run manually",
+      "id": "c08c2136-6a9b-4d9f-b5e6-2a143a8ad9d3",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Inputs",
+      "id": "eb6222a3-9534-427f-a170-f8de7e6256af",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const request = {\n  \"query\": \"Tencent Ads\",\n  \"limit\": 3\n};\n// Fixed illustrative response for the original inputs only.\nconst fixture = {\n  \"asOf\": \"2026-12-15\",\n  \"revision\": \"illustration\",\n  \"total\": 1,\n  \"nextOffset\": null,\n  \"items\": [\n    {\n      \"id\": \"brief-2026-09-22-4\",\n      \"title\": \"Tencent Ads 3.0 Unifies WeChat Ecosystem Data, Adds AIGC Creative and Private Domain Retargeting\",\n      \"publishedOn\": \"2026-09-22\",\n      \"sourceUrl\": \"https://www.chinamarketing.ai/intelligence/live-intelligence/2026-09-22\",\n      \"platforms\": [\n        \"wechat\"\n      ],\n      \"status\": \"reviewed\",\n      \"questions\": [\n        \"Which WeChat data sources did CTD list for Tencent Ads 3.0?\",\n        \"CTD 简报列出了腾讯广告 3.0 整合的哪些微信数据来源？\"\n      ]\n    }\n  ]\n};\nreturn [{ json: { request, fixture } }];"
+      }
+    },
+    {
+      "name": "Free public request",
+      "id": "7dd89ec8-1b4f-4537-9dfa-2a7e23286b5f",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "url": "https://api.chinamarketing.ai/v1/research/search_china_research",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}"
+      },
+      "disabled": true,
+      "notes": "Disabled for offline rehearsal. Enable only to send the public request in Inputs. No wallet or credentials.",
+      "notesInFlow": false
+    },
+    {
+      "name": "Prepare citation shortlist",
+      "id": "1f320789-802a-417d-930a-8e7a2c9ff6a0",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const row = $input.first().json;\nconst mode = row.fixture ? 'OFFLINE SAMPLE' : 'PUBLIC RESPONSE';\nconst reply = row.fixture ?? row;\nconst sources = reply.items.map(({title,publishedOn,sourceUrl,status,questions,related}) => ({\n  title, publishedOn, sourceUrl, status, related: related === true,\n  exactQuestions: status === 'reviewed' ? questions : []\n}));\nreturn [{ json: { mode, asOf: reply.asOf, revision: reply.revision, sources, nextOffset: reply.nextOffset,\n  decision: sources.length ? 'Read the dated sources. Check any exact question against the current catalogue.' : 'No match on this page.' } }];"
+      }
+    },
+    {
+      "name": "Workflow guide",
+      "id": "9c77defd-efe5-53e3-a35e-b350d7f36b59",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -240
+      ],
+      "parameters": {
+        "content": "### How it works\nAnalysts can find dated sources and copy reviewed questions into a research plan. Run manually to prepare a citation shortlist with titles, links and publication dates. Related matches need separate review. Only reviewed records contribute exact questions. The workflow never generates answers or orders research.\n\n### Setup\nNo provider account or credentials are required. Execute with **Free public request** disabled. Look for **OFFLINE SAMPLE** and two language versions of the Tencent Ads question. Enable that node for one free archive search and inspect **PUBLIC RESPONSE**.\n\n### Customization\nFor a live search, edit the query in Inputs using only public terms. The fixed sample stays the same. Check the original article and each question before reuse. A non-null nextOffset means more results are available.",
+        "color": 1,
+        "width": 520,
+        "height": 640
+      }
+    },
+    {
+      "name": "Select inputs",
+      "id": "57e1d3fc-3ca1-50ae-b2ca-d334b13ed13c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -160
+      ],
+      "parameters": {
+        "content": "## Choose a public search term\nStart with the Tencent Ads example.",
+        "color": 7,
+        "width": 440,
+        "height": 400
+      }
+    },
+    {
+      "name": "Review results",
+      "id": "b6fecbc7-3f36-5bdf-b094-cc069714a40f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -160
+      ],
+      "parameters": {
+        "content": "## Separate links from eligible questions\nRead source-only records without inferring an answer.",
+        "color": 7,
+        "width": 480,
+        "height": 400
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inputs": {
+      "main": [
+        [
+          {
+            "node": "Free public request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free public request": {
+      "main": [
+        [
+          {
+            "node": "Prepare citation shortlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Singapore"
+  },
+  "versionId": "63a733da-4c34-4448-98a3-557b17d61963"
+}

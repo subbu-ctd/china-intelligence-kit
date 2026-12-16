@@ -1,0 +1,178 @@
+{
+  "name": "Check monthly Chinese traveller spending coverage before requesting card data",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Run manually",
+      "id": "785cd9e8-1d93-4466-9ec3-c647602299a7",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Inputs",
+      "id": "23bed8b8-cfac-4865-9ba3-252fd57a034e",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const request = {\n  \"route\": \"spend/summary\",\n  \"country\": \"Japan\",\n  \"month\": \"2026-11\"\n};\n// Fixed illustrative response for the original inputs only.\nconst fixture = {\n  \"pricing\": {\n    \"payment_status\": \"free\"\n  },\n  \"data\": {\n    \"route\": \"spend/summary\",\n    \"available\": true,\n    \"reason\": null,\n    \"price_usd\": \"0.10\"\n  }\n};\nreturn [{ json: { request, fixture } }];"
+      }
+    },
+    {
+      "name": "Free public request",
+      "id": "df0d4217-62d8-4055-9f00-f694d5f9e051",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "url": "https://api.chinamarketing.ai/v1/market-data/availability",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "method": "GET",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "route",
+              "value": "={{ $json.request.route }}"
+            },
+            {
+              "name": "country",
+              "value": "={{ $json.request.country }}"
+            },
+            {
+              "name": "month",
+              "value": "={{ $json.request.month }}"
+            }
+          ]
+        }
+      },
+      "disabled": true,
+      "notes": "Disabled for offline rehearsal. Enable only to send the public request in Inputs. No wallet or credentials.",
+      "notesInFlow": false
+    },
+    {
+      "name": "Check coverage",
+      "id": "2118ae0f-d501-4699-9b12-62da4464a53a",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const row = $input.first().json;\nconst mode = row.fixture ? 'OFFLINE SAMPLE' : 'PUBLIC RESPONSE';\nconst reply = row.fixture ?? row;\nconst { data, pricing, meta } = reply;\nconst request = $('Inputs').first().json.request;\nif (row.fixture && (request.country !== 'Japan' || request.month !== '2026-11')) throw Error('Fixture covers only Japan in November 2026');\nif (pricing?.payment_status !== 'free' || data?.route !== 'spend/summary' || typeof data.available !== 'boolean') throw Error('Coverage unknown');\nreturn [{ json: { mode, ...request, available: data.available, reason: data.reason, freshness: meta?.freshness ?? null, listedPriceUSD: data.price_usd, decision: data.available ? 'Coverage only. No spending figure retrieved.' : 'Skip purchase.' } }];"
+      }
+    },
+    {
+      "name": "Workflow guide",
+      "id": "e72cf70d-9657-52be-a913-bc05f9958974",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -240
+      ],
+      "parameters": {
+        "content": "### How it works\nDestination analysts can check whether a month has card spending coverage before asking for a report. A manual run evaluates the availability flag for one country and month. The output includes the listed price, any coverage reason and available freshness information. A missing observation says nothing about actual spending.\n\n### Setup\nRun once with **Free public request** disabled. Check coverage should show **OFFLINE SAMPLE** for Japan in November 2026. No credentials, wallet or provider account are needed. Enable the request for a single free availability check. It never orders a report or returns card totals.\n\n### Customization\nFor live checks, edit only **country** and **month** in Inputs. Use a country name and YYYY-MM. Stop if coverage is missing and flag any unknown refresh date.",
+        "color": 1,
+        "width": 520,
+        "height": 640
+      }
+    },
+    {
+      "name": "Select inputs",
+      "id": "ffcca6bf-8d05-5b28-afa3-fbbc0205a5a8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -160
+      ],
+      "parameters": {
+        "content": "## Select one destination and month\nKeep the spending summary route fixed.",
+        "color": 7,
+        "width": 440,
+        "height": 400
+      }
+    },
+    {
+      "name": "Review results",
+      "id": "932c6424-5a88-5bde-9078-ca8de0fdcd3f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -160
+      ],
+      "parameters": {
+        "content": "## Check availability before buying\nRead the coverage flag and freshness separately.",
+        "color": 7,
+        "width": 480,
+        "height": 400
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inputs": {
+      "main": [
+        [
+          {
+            "node": "Free public request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free public request": {
+      "main": [
+        [
+          {
+            "node": "Check coverage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Singapore"
+  },
+  "versionId": "c6407ca9-cfb5-49cc-9754-099abc440578"
+}

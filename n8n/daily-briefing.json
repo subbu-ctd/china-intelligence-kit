@@ -1,0 +1,185 @@
+{
+  "name": "Check the latest China Marketing Brief and verify its issue link with MCP",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Run manually",
+      "id": "deb2bae2-6754-48fd-96c0-2c5162f9c82e",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Inputs",
+      "id": "b70be346-c5b3-4242-9e73-608d1cdcd3e5",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const request = {\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"list_published_briefs\",\n    \"arguments\": {\n      \"page_size\": 1\n    },\n    \"_meta\": {\n      \"io.modelcontextprotocol/protocolVersion\": \"2026-07-28\",\n      \"io.modelcontextprotocol/clientCapabilities\": {}\n    }\n  }\n};\n// Fixed illustrative response for the original inputs only.\nconst fixture = {\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"result\": {\n    \"structuredContent\": {\n      \"briefs\": [\n        {\n          \"issue_date\": \"2026-09-22\",\n          \"headline\": \"Platform Policy Shifts Reshape China Marketing Playbook: WeChat Pay Opens Brand Platform, Douyin Adjusts Commission Rebates, Xiaohongshu Prioritizes Trust Over Volume\",\n          \"url\": \"https://www.chinamarketing.ai/intelligence/live-intelligence/2026-09-22\"\n        }\n      ]\n    }\n  }\n};\nreturn [{ json: { request, fixture } }];"
+      }
+    },
+    {
+      "name": "Free public request",
+      "id": "3f560fd4-2587-44a2-a341-cf0c6d7d3146",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "url": "https://api.chinamarketing.ai/mcp",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "MCP-Protocol-Version",
+              "value": "2026-07-28"
+            },
+            {
+              "name": "Mcp-Method",
+              "value": "tools/call"
+            },
+            {
+              "name": "Mcp-Name",
+              "value": "list_published_briefs"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        }
+      },
+      "disabled": true,
+      "notes": "Disabled for offline rehearsal. Enable only to send the public request in Inputs. No wallet or credentials.",
+      "notesInFlow": false
+    },
+    {
+      "name": "Latest published issue",
+      "id": "21968d64-003c-423d-9449-9570525cc893",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const row = $input.first().json;\nconst mode = row.fixture ? 'OFFLINE SAMPLE' : 'PUBLIC RESPONSE';\nconst reply = row.fixture ?? row;\nconst briefs = reply.result?.structuredContent?.briefs;\nif (reply.id !== 1 || reply.error || reply.result?.isError || reply.result?._meta?.['x402/payment-required'] || !Array.isArray(briefs)) throw Error('Free brief unavailable');\nif (!briefs.length) return [{ json: { mode, decision: 'No published issue available' } }];\nconst {issue_date, headline, url} = briefs[0];\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(issue_date) || url !== 'https://www.chinamarketing.ai/intelligence/live-intelligence/' + issue_date) throw Error('Check the issue link');\nreturn [{ json: { mode, issue_date, headline: headline || 'Open issue for details', url } }];"
+      }
+    },
+    {
+      "name": "Workflow guide",
+      "id": "8c8b2668-3ba0-5980-a00d-547a160c169e",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -240
+      ],
+      "parameters": {
+        "content": "### How it works\nMarketing editors can check for a new China Trading Desk issue before writing a daily update. Run manually to read the newest listed date and headline. The last step checks that the archive URL matches the issue date. An empty list gives a clear stop message.\n\n### Setup\nNo credentials or account with the data provider are required. Keep **Free public request** disabled and execute the workflow. Expect **OFFLINE SAMPLE** with the 22 September 2026 issue. To check the public archive, enable that node and execute again. One free MCP call requests a single issue.\n\n### Customization\nCompare the returned date with the last issue you used. Skip duplicates and open the link before citing it. The latest published issue can be older than today.",
+        "color": 1,
+        "width": 520,
+        "height": 640
+      }
+    },
+    {
+      "name": "Select inputs",
+      "id": "5205aa48-ee99-570c-b36c-5369d1cf0603",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -160
+      ],
+      "parameters": {
+        "content": "## Choose a single issue\nUse the fixed sample or request one public issue.",
+        "color": 7,
+        "width": 440,
+        "height": 400
+      }
+    },
+    {
+      "name": "Review results",
+      "id": "310f3769-2f8a-507f-8705-c9f0bcd5c33d",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -160
+      ],
+      "parameters": {
+        "content": "## Verify the archive link\nKeep the publication date with the headline.",
+        "color": 7,
+        "width": 480,
+        "height": 400
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inputs": {
+      "main": [
+        [
+          {
+            "node": "Free public request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free public request": {
+      "main": [
+        [
+          {
+            "node": "Latest published issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Singapore"
+  },
+  "versionId": "4fb32fb5-2941-4718-9e9f-179d179b9134"
+}

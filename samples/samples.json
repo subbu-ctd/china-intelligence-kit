@@ -1,0 +1,44 @@
+[
+  {
+    "id": "brief-2026-09-22-4",
+    "question": "Which WeChat data sources did CTD list for Tencent Ads 3.0?",
+    "questionZh": "CTD 简报列出了腾讯广告 3.0 整合的哪些微信数据来源？",
+    "answer": "CTD reported that Tencent Ads 3.0 combined data from Moments, Channels, Official Accounts, Search and Mini Programs.",
+    "answerZh": "CTD 简报称，腾讯广告 3.0 整合了朋友圈、视频号、公众号、搜一搜和小程序的数据。",
+    "date": "2026-09-22",
+    "source": "https://www.chinamarketing.ai/intelligence/live-intelligence/2026-09-22",
+    "sourceTitle": "Tencent Ads 3.0 Unifies WeChat Ecosystem Data, Adds AIGC Creative and Private Domain Retargeting",
+    "title": "Tencent Ads and WeChat data",
+    "titleZh": "腾讯广告与微信数据",
+    "scope": "The brief identifies five data sources. It does not establish advertiser access or campaign performance.",
+    "scopeZh": "简报列出五个数据来源，未说明各广告主的访问权限或实际投放效果。"
+  },
+  {
+    "id": "brief-2026-09-29-1",
+    "question": "What did CTD say Xiaohongshu’s decision-factor tags were designed to capture?",
+    "questionZh": "据 CTD 简报，小红书的决策因子标签旨在反映什么？",
+    "answer": "CTD reported more than 3,200 tags designed to explain why consumers choose products in a category.",
+    "answerZh": "CTD 简报提到超过 3,200 个标签，旨在反映消费者在特定品类中选择产品的原因。",
+    "date": "2026-09-29",
+    "source": "https://www.chinamarketing.ai/intelligence/live-intelligence/2026-09-29",
+    "sourceTitle": "Xiaohongshu Launches 3,200+ Decision-Factor Tags, Moving Beyond Interest-Based Targeting",
+    "title": "Why shoppers choose a product",
+    "titleZh": "消费者为何选择某款产品",
+    "scope": "The count describes tags. It tells us neither how many shoppers use Xiaohongshu nor whether the tags improve sales.",
+    "scopeZh": "这一数字指标签数量，无法据此推算小红书用户规模或判断标签能否提高销量。"
+  },
+  {
+    "id": "study-route_planning",
+    "question": "What share of CTD respondents used AI for itinerary planning?",
+    "questionZh": "CTD 调查中有多少受访者使用 AI 规划行程？",
+    "answer": "In the Q4 survey, 9,112 of 13,617 respondents to the information-needs question (66.9%) selected itinerary or route planning in the past year.",
+    "answerZh": "第四季度调查中，13,617 名信息需求题答题者中有 9,112 人（66.9%）选择过去一年曾用 AI 规划行程或路线。",
+    "date": "2026-12-04",
+    "source": "https://www.chinamarketing.ai/intelligence/chinese-travel-ai-decisions-2026",
+    "sourceTitle": "How AI Is Reshaping Chinese Outbound Travel Decisions",
+    "title": "Travel planning with AI",
+    "titleZh": "用 AI 规划行程",
+    "scope": "The percentage applies to respondents who answered this survey question. It cannot be applied to all Chinese travellers.",
+    "scopeZh": "这一比例仅适用于回答该调查题目的受访者，不能推及所有中国旅客。"
+  }
+]

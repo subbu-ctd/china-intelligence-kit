@@ -1,0 +1,88 @@
+{
+  "name": "Compare two Chinese AI brand mention observations under matching conditions",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Run manually",
+      "id": "2160fd62-905a-417e-b329-4cbfeece9396",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Inputs",
+      "id": "21c92db6-22b9-44d7-9070-63fa13c074ac",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Replace the two synthetic observations together. Use null for an unavailable observation.\nconst observations = [\n  {\n    \"brand\": \"Example Tea\",\n    \"engine\": \"Example engine\",\n    \"model\": \"Example version\",\n    \"mode\": \"Search enhanced\",\n    \"question\": \"Which tea shops are near the station?\",\n    \"date\": \"2026-12-01\",\n    \"mentioned\": false\n  },\n  {\n    \"brand\": \"Example Tea\",\n    \"engine\": \"Example engine\",\n    \"model\": \"Example version\",\n    \"mode\": \"Search enhanced\",\n    \"question\": \"Which tea shops are near the station?\",\n    \"date\": \"2026-12-08\",\n    \"mentioned\": true\n  }\n];\nreturn [{ json: { provenance: \"SYNTHETIC EXAMPLE\", observations } }];"
+      }
+    },
+    {
+      "name": "Compare observed mentions",
+      "id": "e5aa2f11-d5c6-4b84-9aee-5b70ac49dad8",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const { provenance, observations } = $input.first().json;\nconst [before, after] = observations;\nconst fields = ['brand','engine','model','mode','question'];\nconst dated = d => typeof d === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(d) && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().startsWith(d);\nif (typeof provenance !== 'string' || !provenance.trim() || observations.length !== 2 || !before || !after || !fields.every(k => typeof before[k] === 'string' && before[k].trim() && before[k] === after[k]) || !dated(before.date) || !dated(after.date) || before.date >= after.date || !observations.every(r => typeof r.mentioned === 'boolean')) {\n  return [{ json: { provenance, decision: 'Insufficient comparable evidence' } }];\n}\nconst decision = before.mentioned === after.mentioned ? 'Same mention status' : after.mentioned ? 'Mention in second observation only' : 'Mention in first observation only';\nreturn [{ json: { provenance, decision, brand: before.brand, engine: before.engine, dates: [before.date,after.date], scope: 'Two supplied observations only. No ranking or preference inferred.' } }];"
+      }
+    },
+    {
+      "name": "Workflow guide",
+      "id": "adaba246-1f08-51c2-906f-63f5d0c6b6ff",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -240
+      ],
+      "parameters": {
+        "content": "### How it works\nResearch teams can check whether a brand appeared in two recorded AI answers under comparable conditions. A manual run checks five matching fields, the order of the dates and the availability of each observation before comparing mention status. It makes no network or AI calls.\n\n### Setup\nNo account with a data provider, credentials or API keys are required. Execute the synthetic example. You should see **Mention in second observation only**. Set the second mentioned value to null and run again to check the insufficient evidence result.\n\n### Customization\nIn Inputs, replace both records and the provenance label with authorised, de-identified data. Keep brand, engine, model, mode and question identical. Use ascending YYYY-MM-DD dates. Use true for present, false for absent and null for unknown. Two observations cannot establish preference or market share.",
+        "color": 1,
+        "width": 520,
+        "height": 640
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inputs": {
+      "main": [
+        [
+          {
+            "node": "Compare observed mentions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Singapore"
+  },
+  "versionId": "231fb2ae-09ed-4ca7-a38d-90a51916ee8c"
+}

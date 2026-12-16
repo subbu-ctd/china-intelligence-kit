@@ -1,0 +1,164 @@
+{
+  "name": "Find recent WeChat and Xiaohongshu coverage in the CTD research archive",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Run manually",
+      "id": "ad0ab565-4bbd-410d-8612-e43aaa79adc3",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Inputs",
+      "id": "8de18261-7746-4a01-8d3f-f7ab49e8d72f",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Live searches cover the prior seven days plus today, using an exclusive UTC date.\nconst since = new Date(Date.now() - 8 * 86400000).toISOString().slice(0,10);\nconst samples = [\n  {\n    \"asOf\": \"2026-12-15\",\n    \"revision\": \"illustration\",\n    \"total\": 1,\n    \"nextOffset\": null,\n    \"items\": [\n      {\n        \"id\": \"brief-2026-09-22-4\",\n        \"title\": \"Tencent Ads 3.0 Unifies WeChat Ecosystem Data, Adds AIGC Creative and Private Domain Retargeting\",\n        \"publishedOn\": \"2026-09-22\",\n        \"sourceUrl\": \"https://www.chinamarketing.ai/intelligence/live-intelligence/2026-09-22\",\n        \"platforms\": [\n          \"wechat\"\n        ],\n        \"status\": \"reviewed\",\n        \"questions\": [\n          \"Which WeChat data sources did CTD list for Tencent Ads 3.0?\",\n          \"CTD 简报列出了腾讯广告 3.0 整合的哪些微信数据来源？\"\n        ]\n      }\n    ]\n  },\n  {\n    \"asOf\": \"2026-12-15\",\n    \"revision\": \"illustration\",\n    \"total\": 1,\n    \"nextOffset\": null,\n    \"items\": [\n      {\n        \"id\": \"brief-2026-09-29-1\",\n        \"title\": \"Xiaohongshu Launches 3,200+ Decision-Factor Tags, Moving Beyond Interest-Based Targeting\",\n        \"publishedOn\": \"2026-09-29\",\n        \"sourceUrl\": \"https://www.chinamarketing.ai/intelligence/live-intelligence/2026-09-29\",\n        \"platforms\": [\n          \"xiaohongshu\"\n        ],\n        \"status\": \"reviewed\",\n        \"questions\": [\n          \"What did CTD say Xiaohongshu’s decision-factor tags were designed to capture?\",\n          \"据 CTD 简报，小红书的决策因子标签旨在反映什么？\"\n        ]\n      }\n    ]\n  }\n];\nreturn ['wechat','xiaohongshu'].map((platform,i) => ({ json: { request: { platform, query: platform, since, limit: 5 }, fixture: samples[i] } }));"
+      }
+    },
+    {
+      "name": "Free public request",
+      "id": "c894aea5-7fcb-4a3c-be2c-21f274d2e7c7",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "url": "https://api.chinamarketing.ai/v1/research/search_china_research",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}"
+      },
+      "disabled": true,
+      "notes": "Disabled for offline rehearsal. Enable only to send the public request in Inputs. No wallet or credentials.",
+      "notesInFlow": false
+    },
+    {
+      "name": "Review publication alerts",
+      "id": "1d00b11a-a357-4474-ae75-524fbd75a22b",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const rows = $input.all();\nif (rows.length !== 2) throw Error('Both platform searches are required');\nreturn rows.map(({ json: row }, i) => {\n  const { platform, since } = $('Inputs').all()[i].json.request;\n  const reply = row.fixture ?? row;\n  const cutoff = row.fixture ? '2026-09-21' : since;\n  const alerts = [];\n  const seen = new Set();\n  for (const { id, title, publishedOn, sourceUrl, platforms } of reply.items) {\n    if (!platforms.includes(platform) || publishedOn <= cutoff || seen.has(id)) continue;\n    if (!id || !title || !/^\\d{4}-\\d{2}-\\d{2}$/.test(publishedOn) ||\n        !sourceUrl?.startsWith('https://www.chinamarketing.ai/intelligence/')) throw Error('Check the publication record');\n    seen.add(id);\n    alerts.push({ id, title, publishedOn, sourceUrl });\n  }\n  return { json: { mode: row.fixture ? 'OFFLINE SAMPLE' : 'PUBLIC RESPONSE', platform, after: cutoff, asOf: reply.asOf, revision: reply.revision, alerts, nextOffset: reply.nextOffset } };\n});"
+      }
+    },
+    {
+      "name": "Workflow guide",
+      "id": "fe83d562-9caf-5aa7-b288-7163b93eaa43",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -240
+      ],
+      "parameters": {
+        "content": "### How it works\nSocial media analysts can prepare two reading lists for a market update. Run manually to filter China Trading Desk publications by platform and date. Each list removes repeated IDs within the page and retains source links and a pagination indicator. This workflow neither scrapes the platforms nor sends messages.\n\n### Setup\nNo provider account or credentials are required. Leave **Free public request** disabled and execute once. Look for two **OFFLINE SAMPLE** lists with one article each after 21 September 2026. Enable the request for two free searches covering today and the seven preceding UTC dates.\n\n### Customization\nUse the article IDs to avoid repeats across runs. Each search returns up to five matches. If nextOffset is present and non-null, review further pages separately before claiming complete coverage.",
+        "color": 1,
+        "width": 520,
+        "height": 640
+      }
+    },
+    {
+      "name": "Select inputs",
+      "id": "107acadd-a6f7-5a70-965a-6c8bd892db41",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -160
+      ],
+      "parameters": {
+        "content": "## Prepare two archive searches\nOne query per platform, using the same date cutoff.",
+        "color": 7,
+        "width": 440,
+        "height": 400
+      }
+    },
+    {
+      "name": "Review results",
+      "id": "3866605d-c285-5fd7-9ed1-9153e4a5f4a0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -160
+      ],
+      "parameters": {
+        "content": "## Build reading lists\nCheck platform and date, then remove duplicate IDs per page.",
+        "color": 7,
+        "width": 480,
+        "height": 400
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inputs": {
+      "main": [
+        [
+          {
+            "node": "Free public request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free public request": {
+      "main": [
+        [
+          {
+            "node": "Review publication alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Singapore"
+  },
+  "versionId": "782ee4d1-91c8-4ed2-b165-06f5884cf0df"
+}
